@@ -23,7 +23,6 @@ jobs:
           
       - uses: android-actions/setup-android@v3
         with:
-          # Especificamos paquetes estándar y seguros para evitar que busque 'tools' obsoleto
           packages: 'platforms;android-34 build-tools;34.0.0 platform-tools'
           accepted-license-codes: |
             android-sdk-license
@@ -34,6 +33,10 @@ jobs:
       - run: npm run build
       - run: npx cap sync android
       
+      # 🛠️ AGREGAR ESTA LÍNEA PARA DAR PERMISOS A GRADLEW
+      - run: chmod +x gradlew
+        working-directory: android
+
       - run: ./gradlew assembleDebug
         working-directory: android
         
