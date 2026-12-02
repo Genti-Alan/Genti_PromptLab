@@ -1,0 +1,336 @@
+@let c = chat();
+@let cfg = c.config;
+
+@if (issues().length) {
+  <div class="issues">
+    @for (issue of issues(); track issue.id) {
+      <p-message [severity]="severity(issue.level)" size="small">
+        <div class="issue">
+          <span>{{ issue.message }}</span>
+          @if (issue.fix) {
+            <p-button [label]="issue.fix.label" size="small" [text]="true" (onClick)="applyFix(issue)" />
+          }
+        </div>
+      </p-message>
+    }
+  </div>
+}
+
+<p-tabs value="doc" [scrollable]="true">
+  <p-tablist>
+    <p-tab value="doc"><i class="pi pi-file-edit"></i> Documentación</p-tab>
+    <p-tab value="model"><i class="pi pi-sliders-h"></i> Modelo</p-tab>
+    <p-tab value="prompt"><i class="pi pi-pencil"></i> Prompt</p-tab>
+    <p-tab value="output"><i class="pi pi-sitemap"></i> Razonamiento y salida</p-tab>
+  </p-tablist>
+
+  <p-tabpanels>
+    <!-- A. Metadatos y documentación -->
+    <p-tabpanel value="doc">
+      <div class="row">
+        <div class="field">
+          <span class="label-row"><label for="name">Nombre de la charla</label><app-info-hint key="name" /></span>
+          <input pInputText id="name" [(ngModel)]="c.name" (ngModelChange)="touch()" [maxlength]="NAME_MAX" />
+          <small>{{ c.name.length }}/{{ NAME_MAX }}</small>
+        </div>
+        <div class="field version">
+          <span class="label-row"><label for="version">Versión / Iteración</label><app-info-hint key="version" /></span>
+          <p-inputnumber inputId="version" [(ngModel)]="c.version" (ngModelChange)="touch()" [min]="1" [showButtons]="true" />
+        </div>
+      </div>
+      <div class="field">
+        <span class="label-row"><label for="goal">Objetivo</label><app-info-hint key="goal" /></span>
+        <input
+          pInputText
+          id="goal"
+          [(ngModel)]="c.goal"
+          (ngModelChange)="touch()"
+          [maxlength]="GOAL_MAX"
+          placeholder="En una oración: qué querés lograr con este prompt"
+        />
+        <small>{{ c.goal.length }}/{{ GOAL_MAX }}</small>
+      </div>
+      <div class="field">
+        <span class="label-row"><label>Evaluación</label><app-info-hint key="evaluation" /></span>
+        <p-selectbutton
+          [options]="evaluationOptions"
+          [(ngModel)]="c.evaluation"
+          (ngModelChange)="touch()"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="true"
+        >
+          <ng-template #item let-o>
+            <i [class]="o.icon"></i>
+            <span>{{ o.label }}</span>
+          </ng-template>
+        </p-selectbutton>
+      </div>
+      <div class="field">
+        <span class="label-row"><label for="notes">Notas</label><app-info-hint key="notes" /></span>
+        <textarea
+          pTextarea
+          id="notes"
+          rows="3"
+          [autoResize]="true"
+          [(ngModel)]="c.evaluationNotes"
+          (ngModelChange)="touch()"
+          placeholder="¿Funcionó el prompt? ¿Qué cambiarías en la próxima iteración?"
+        ></textarea>
+      </div>
+    </p-tabpanel>
+
+    <!-- B. Modelo y sampling -->
+    <p-tabpanel value="model">
+      <div class="field">
+        <span class="label-row"><label for="model">Modelo</label><app-info-hint key="model" /></span>
+        <p-select
+          inputId="model"
+          [options]="modelOptions()"
+          [(ngModel)]="cfg.sampling.model"
+          (ngModelChange)="touch()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          filterBy="label"
+          styleClass="w-full"
+        />
+        @if (!credentials.modelsLoadedFromApi()) {
+          <small>Lista por defecto. Cargá tu API key para ver todos los modelos disponibles.</small>
+        }
+      </div>
+
+      <div class="field">
+        <span class="label-row"><label for="temp">Temperatura: {{ cfg.sampling.temperature | number: '1.1-2' }}</label><app-info-hint key="temperature" /></span>
+        <div class="slider-row">
+          <p-slider [(ngModel)]="cfg.sampling.temperature" (ngModelChange)="touch()" [min]="0" [max]="1" [step]="0.05" />
+          <p-inputnumber
+            inputId="temp"
+            [(ngModel)]="cfg.sampling.temperature"
+            (ngModelChange)="touch()"
+            [min]="0"
+            [max]="1"
+            [step]="0.05"
+            [minFractionDigits]="1"
+            [maxFractionDigits]="2"
+            mode="decimal"
+            [inputStyle]="{ width: '5rem' }"
+          />
+        </div>
+        <small>0.0 = determinista / lógico · 1.0 = más creativo</small>
+      </div>
+
+      <div class="field">
+        <span class="label-row"><label for="topp">Top-P: {{ cfg.sampling.topP | number: '1.1-2' }}</label><app-info-hint key="topP" /></span>
+        <div class="slider-row">
+          <p-slider [(ngModel)]="cfg.sampling.topP" (ngModelChange)="touch()" [min]="0" [max]="1" [step]="0.05" />
+          <p-inputnumber
+            inputId="topp"
+            [(ngModel)]="cfg.sampling.topP"
+            (ngModelChange)="touch()"
+            [min]="0"
+            [max]="1"
+            [step]="0.05"
+            [minFractionDigits]="1"
+            [maxFractionDigits]="2"
+            mode="decimal"
+            [inputStyle]="{ width: '5rem' }"
+          />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <span class="label-row"><label for="topk">Top-K</label><app-info-hint key="topK" /></span>
+          <div class="inline">
+            <p-toggleswitch [(ngModel)]="cfg.sampling.topKEnabled" (ngModelChange)="touch()" pTooltip="Activar Top-K" />
+            <p-inputnumber
+              inputId="topk"
+              [(ngModel)]="cfg.sampling.topK"
+              (ngModelChange)="touch()"
+              [min]="1"
+              [max]="40"
+              [showButtons]="true"
+              [disabled]="!cfg.sampling.topKEnabled"
+            />
+          </div>
+          <small>Entero de 1 a 40 (opcional).</small>
+        </div>
+        <div class="field">
+          <span class="label-row"><label for="maxtok">Límite de tokens (Max Output Tokens)</label><app-info-hint key="maxTokens" /></span>
+          <p-inputnumber
+            inputId="maxtok"
+            [(ngModel)]="cfg.sampling.maxOutputTokens"
+            (ngModelChange)="touch()"
+            [min]="1"
+            [max]="65536"
+            [step]="256"
+            [showButtons]="true"
+          />
+          <small>En modelos con "thinking" el razonamiento interno también consume este tope.</small>
+        </div>
+      </div>
+    </p-tabpanel>
+
+    <!-- C. Ingeniería de prompt -->
+    <p-tabpanel value="prompt">
+      <div class="field">
+        <span class="label-row"><label for="purpose">Propósito general</label><app-info-hint key="purpose" /></span>
+        <textarea pTextarea id="purpose" rows="2" [autoResize]="true" [(ngModel)]="cfg.prompt.purpose" (ngModelChange)="touch()"
+          placeholder="Qué tarea fundamental debe hacer el modelo"></textarea>
+      </div>
+      <div class="field">
+        <span class="label-row"><label for="role">Rol / Identidad</label><app-info-hint key="role" /></span>
+        <textarea pTextarea id="role" rows="2" [autoResize]="true" [(ngModel)]="cfg.prompt.role" (ngModelChange)="touch()"
+          placeholder="Ej: Sos un abogado laboralista con 20 años de experiencia"></textarea>
+      </div>
+      <div class="field">
+        <span class="label-row"><label for="tones">Tono y estilo</label><app-info-hint key="tones" /></span>
+        <p-multiselect
+          inputId="tones"
+          [options]="tones"
+          [(ngModel)]="cfg.prompt.tones"
+          (ngModelChange)="touch()"
+          optionLabel="label"
+          optionValue="value"
+          display="chip"
+          placeholder="Elegí uno o más tonos"
+          styleClass="w-full"
+          [showToggleAll]="false"
+        />
+      </div>
+      <div class="field">
+        <span class="label-row"><label for="context">Contexto</label><app-info-hint key="context" /></span>
+        <textarea pTextarea id="context" rows="3" [autoResize]="true" [(ngModel)]="cfg.prompt.context" (ngModelChange)="touch()"
+          placeholder="Información de fondo específica de la situación"></textarea>
+      </div>
+      <div class="field">
+        <span class="label-row"><label for="pos">Instrucciones positivas (qué SÍ hacer)</label><app-info-hint key="positive" /></span>
+        <textarea pTextarea id="pos" rows="3" [autoResize]="true" [(ngModel)]="cfg.prompt.positiveInstructions" (ngModelChange)="touch()"
+          placeholder="Usá verbos de acción: Resumí…, Enumerá…, Citá…"></textarea>
+      </div>
+      <div class="field">
+        <span class="label-row"><label for="neg">Restricciones (qué NO hacer)</label><app-info-hint key="restrictions" /></span>
+        <textarea pTextarea id="neg" rows="3" [autoResize]="true" [(ngModel)]="cfg.prompt.restrictions" (ngModelChange)="touch()"
+          placeholder="Límites estrictos de seguridad o exclusión"></textarea>
+      </div>
+
+      <div class="field">
+        <div class="list-header">
+          <span class="label-row"><label>Ejemplos Few-Shot (opcional)</label><app-info-hint key="fewShot" /></span>
+          <p-button label="Agregar ejemplo" icon="pi pi-plus" size="small" [text]="true" (onClick)="addExample()" />
+        </div>
+        @for (ex of cfg.prompt.fewShot; track $index; let i = $index) {
+          <div class="pair">
+            <textarea pTextarea rows="2" [autoResize]="true" [(ngModel)]="ex.input" (ngModelChange)="touch()" placeholder="Input"></textarea>
+            <textarea pTextarea rows="2" [autoResize]="true" [(ngModel)]="ex.output" (ngModelChange)="touch()" placeholder="Output esperado"></textarea>
+            <p-button icon="pi pi-trash" severity="danger" [text]="true" (onClick)="removeExample(i)" ariaLabel="Quitar ejemplo" />
+          </div>
+        } @empty {
+          <small>Incluí casos borde para guiar el patrón de respuesta.</small>
+        }
+      </div>
+
+      <div class="field">
+        <div class="list-header">
+          <span class="label-row"><label>Variables (opcional)</label><app-info-hint key="variables" /></span>
+          <p-button label="Agregar variable" icon="pi pi-plus" size="small" [text]="true" (onClick)="addVariable()" />
+        </div>
+        @for (v of cfg.prompt.variables; track $index; let i = $index) {
+          <div class="pair">
+            <input pInputText [(ngModel)]="v.key" (ngModelChange)="touch()" placeholder="clave" />
+            <input pInputText [(ngModel)]="v.value" (ngModelChange)="touch()" placeholder="valor" />
+            <p-button icon="pi pi-trash" severity="danger" [text]="true" (onClick)="removeVariable(i)" ariaLabel="Quitar variable" />
+          </div>
+        } @empty {
+          <small>Usá etiquetas <code>{{ '{' }}clave{{ '}' }}</code> en cualquier campo o en el prompt; se reemplazan antes de enviar.</small>
+        }
+      </div>
+    </p-tabpanel>
+
+    <!-- D. Razonamiento y control de salida -->
+    <p-tabpanel value="output">
+      <div class="field">
+        <span class="label-row"><label for="reasoning">Modo de razonamiento</label><app-info-hint key="reasoning" /></span>
+        <p-select
+          inputId="reasoning"
+          [options]="reasoningOptions"
+          [(ngModel)]="cfg.output.reasoningMode"
+          (ngModelChange)="onReasoningChange($event)"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="w-full"
+        />
+        <small>{{ reasoningHint() }}</small>
+      </div>
+
+      @if (cfg.output.reasoningMode === 'SELF_CONSISTENCY') {
+        <div class="field">
+          <span class="label-row"><label for="samples">Cantidad de muestras (N)</label><app-info-hint key="samples" /></span>
+          <p-inputnumber inputId="samples" [(ngModel)]="cfg.output.selfConsistencySamples" (ngModelChange)="touch()"
+            [min]="2" [max]="10" [showButtons]="true" />
+          <small>Cada envío hace N llamadas a la API (consume N veces los tokens).</small>
+        </div>
+      }
+
+      <div class="field">
+        <span class="label-row"><label>Longitud explícita de salida</label><app-info-hint key="length" /></span>
+        <p-selectbutton
+          [options]="lengthOptions()"
+          [(ngModel)]="cfg.output.length"
+          (ngModelChange)="touch()"
+          optionLabel="label"
+          optionValue="value"
+          optionDisabled="disabled"
+          [allowEmpty]="false"
+        />
+        @if (cfg.output.reasoningMode === 'COT') {
+          <small>"Formato tweet" está deshabilitado con CoT.</small>
+        }
+      </div>
+
+      <div class="field">
+        <span class="label-row"><label>Formato de salida</label><app-info-hint key="format" /></span>
+        <p-selectbutton
+          [options]="formatOptions"
+          [(ngModel)]="cfg.output.format"
+          (ngModelChange)="touch()"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+        />
+      </div>
+
+      @if (cfg.output.format === 'JSON') {
+        <div class="field">
+          <span class="label-row"><label for="schema">JSON Schema (opcional)</label><app-info-hint key="jsonSchema" /></span>
+          <textarea
+            pTextarea
+            id="schema"
+            rows="6"
+            class="mono"
+            [(ngModel)]="cfg.output.jsonSchema"
+            (ngModelChange)="touch()"
+            placeholder='{ "type": "object", "properties": { ... } }'
+          ></textarea>
+        </div>
+        <div class="inline">
+          <p-checkbox inputId="repair" [(ngModel)]="cfg.output.jsonRepair" (ngModelChange)="touch()" [binary]="true" />
+          <span class="label-row"><label for="repair">JSON Repair (reparar respuestas JSON truncadas por el límite de tokens)</label><app-info-hint key="jsonRepair" /></span>
+        </div>
+      }
+    </p-tabpanel>
+  </p-tabpanels>
+</p-tabs>
+
+<p-accordion>
+  <p-accordion-panel value="preview">
+    <p-accordion-header>
+      <span class="label-row">Vista previa del system instruction
+        <span (click)="$event.stopPropagation()"><app-info-hint key="preview" /></span></span>
+    </p-accordion-header>
+    <p-accordion-content>
+      <pre class="preview">{{ systemPreview() }}</pre>
+    </p-accordion-content>
+  </p-accordion-panel>
+</p-accordion>

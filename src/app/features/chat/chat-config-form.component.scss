@@ -1,0 +1,94 @@
+:host {
+  display: block;
+}
+
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.issue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+:host ::ng-deep .p-message-text {
+  flex: 1;
+}
+
+:host ::ng-deep .p-tabpanels {
+  padding: 1.25rem 0.25rem;
+}
+
+:host ::ng-deep .p-tab i {
+  margin-right: 0.35rem;
+}
+
+.version {
+  flex: 0 0 160px;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  p-slider {
+    flex: 1;
+  }
+}
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+@media (max-width: 560px) {
+  .pair {
+    grid-template-columns: 1fr auto;
+    > :nth-child(2) {
+      grid-column: 1;
+    }
+    > :nth-child(3) {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+    }
+  }
+}
+
+.mono {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+.preview {
+  white-space: pre-wrap;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.8rem;
+  margin: 0;
+  max-height: 360px;
+  overflow: auto;
+}
+
+:host ::ng-deep .p-selectbutton {
+  flex-wrap: wrap;
+}

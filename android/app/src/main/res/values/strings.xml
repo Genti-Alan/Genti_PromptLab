@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gemini Prompt Lab</string>
+    <string name="title_activity_main">Gemini Prompt Lab</string>
+    <string name="package_name">com.genti.promptlab</string>
+    <string name="custom_url_scheme">com.genti.promptlab</string>
+</resources>

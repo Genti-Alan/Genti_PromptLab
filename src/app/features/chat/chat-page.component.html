@@ -1,0 +1,118 @@
+@if (loading()) {
+  <div class="center"><p-progress-spinner strokeWidth="4" [style]="{ width: '48px', height: '48px' }" /></div>
+} @else if (chat(); as c) {
+  @if (isNew()) {
+    <!-- ── Estado: Charla nueva (sin mensajes) → formulario completo ── -->
+    <div class="scroll" #scroller>
+      <div class="container">
+        <header class="new-header">
+          <h1>Configurá tu experimento</h1>
+          <p>Definí la configuración del prompt y enviá la primera consulta. Todo se guarda con la charla.</p>
+        </header>
+        <app-chat-config-form [chat]="c" />
+      </div>
+    </div>
+  } @else {
+    <!-- ── Estado: Charla activa → historial ── -->
+    <header class="chat-header">
+      <div class="title">
+        <h2>{{ c.name }}</h2>
+        <div class="sub">
+          <p-tag [value]="c.config.sampling.model" severity="secondary" />
+          <p-tag [value]="'v' + c.version" severity="contrast" />
+          @if (evalTag(c.evaluation); as e) {
+            <p-tag [value]="e.label" [severity]="e.severity" />
+          }
+          @if (c.goal) {
+            <span class="goal" [pTooltip]="c.goal">{{ c.goal }}</span>
+          }
+        </div>
+      </div>
+      <div class="actions">
+        <p-button label="Configuración" icon="pi pi-cog" [outlined]="true" (onClick)="openConfig()" />
+        <p-button icon="pi pi-ellipsis-v" [text]="true" severity="secondary" (onClick)="menu.toggle($event)" ariaLabel="Más acciones" />
+        <p-menu #menu [model]="menuItems" [popup]="true" appendTo="body" />
+      </div>
+    </header>
+
+    <div class="scroll" #scroller>
+      <div class="container messages">
+        @for (m of messages(); track m.id) {
+          <app-message-bubble [message]="m" [format]="c.config.output.format" />
+        }
+        @if (pendingPrompt(); as p) {
+          <div class="pending-user">{{ p }}</div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (sending()) {
+    <div class="thinking container">
+      <p-progress-spinner strokeWidth="6" [style]="{ width: '20px', height: '20px' }" />
+      <span>
+        @switch (c.config.output.reasoningMode) {
+          @case ('STEP_BACK') { Step-Back: obteniendo principios y luego la respuesta… }
+          @case ('SELF_CONSISTENCY') { Self-Consistency: generando {{ c.config.output.selfConsistencySamples }} muestras… }
+          @default { Gemini está pensando… }
+        }
+      </span>
+      <p-button label="Detener" size="small" [text]="true" severity="secondary" (onClick)="stop()" />
+    </div>
+  }
+
+  <!-- ── Cuadro de texto (ambos estados) ── -->
+  <footer class="composer container">
+    @if (isNew()) {
+      <app-token-estimate [chat]="c" [prompt]="prompt()" />
+    }
+    <div class="box">
+      <textarea
+        pTextarea
+        [ngModel]="prompt()"
+        (ngModelChange)="prompt.set($event ?? '')"
+        (keydown)="onKeydown($event)"
+        [autoResize]="true"
+        rows="1"
+        [placeholder]="isNew() ? 'Escribí el primer prompt… (usá {clave} para variables)' : 'Continuá la conversación…'"
+        [disabled]="sending()"
+      ></textarea>
+      <p-button
+        icon="pi pi-send"
+        [rounded]="true"
+        [disabled]="!prompt().trim() || sending()"
+        (onClick)="send()"
+        ariaLabel="Enviar"
+      />
+    </div>
+    <div class="hint">
+      <span>Enter para enviar · Shift+Enter para nueva línea</span>
+      @if (isNew()) {
+        <p-button label="Guardar sin enviar" size="small" [text]="true" icon="pi pi-save" (onClick)="saveDraft()" />
+      }
+    </div>
+  </footer>
+
+  <!-- ── Drawer de Configuración de la charla activa ── -->
+  <p-drawer
+    [visible]="configOpen()"
+    (visibleChange)="configOpen.set($event)"
+    position="right"
+    header="Configuración de la charla"
+    styleClass="config-drawer"
+  >
+    @if (editChat(); as ec) {
+      <app-chat-config-form [chat]="ec" />
+    }
+    <ng-template #footer>
+      @if (editChat(); as ec) {
+        <app-token-estimate [chat]="ec" [history]="messages()" />
+      }
+      <div class="drawer-footer">
+        <small>Si cambiás parámetros del prompt se crea una nueva versión.</small>
+        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="configOpen.set(false)" />
+        <p-button label="Guardar" icon="pi pi-check" (onClick)="saveConfig()" />
+      </div>
+    </ng-template>
+  </p-drawer>
+}

@@ -1,0 +1,49 @@
+{
+  "name": "gemini-prompt-lab",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "copy:sqlwasm": "node scripts/copy-sql-wasm.mjs",
+    "prestart": "npm run copy:sqlwasm",
+    "prebuild": "npm run copy:sqlwasm",
+    "cap:sync": "npm run build && npx cap sync",
+    "android:apk": "npm run cap:sync && cd android && ./gradlew assembleDebug"
+  },
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "dependencies": {
+    "@angular/cdk": "^21.2.14",
+    "@angular/common": "^21.2.0",
+    "@angular/compiler": "^21.2.0",
+    "@angular/core": "^21.2.0",
+    "@angular/forms": "^21.2.0",
+    "@angular/platform-browser": "^21.2.0",
+    "@angular/router": "^21.2.0",
+    "@capacitor-community/sqlite": "8.1.1",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@primeuix/themes": "^2.0.3",
+    "dompurify": "^3.5.0",
+    "jeep-sqlite": "^2.8.0",
+    "marked": "^15.0.12",
+    "primeicons": "7.0.0",
+    "primeng": "21.1.10",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.2.31",
+    "@angular/cli": "^21.2.31",
+    "@angular/compiler-cli": "^21.2.0",
+    "@capacitor/cli": "^8.6.3",
+    "jsdom": "^28.0.0",
+    "prettier": "^3.8.1",
+    "sql.js-wasm-for-jeep": "npm:sql.js@^1.12.0",
+    "typescript": "~5.9.2",
+    "vitest": "^4.0.8"
+  }
+}
