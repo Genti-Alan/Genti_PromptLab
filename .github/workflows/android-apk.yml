@@ -19,6 +19,12 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
+        with:
+          # Esto acepta automáticamente todas las licencias del SDK para evitar el bloqueo
+          accepted-license-codes: |
+            android-sdk-license
+            android-googletv-license
+            android-googlexr-license
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
