@@ -20,7 +20,6 @@ jobs:
           java-version: 21
       - uses: android-actions/setup-android@v3
         with:
-          # Esto acepta automáticamente todas las licencias del SDK para evitar el bloqueo
           accepted-license-codes: |
             android-sdk-license
             android-googletv-license
