@@ -33,7 +33,7 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           # Nota: Si el nombre de tu proyecto en angular.json es diferente, ajusta esta ruta (ej. 'dist/gemini-prompt-lab/browser')
-          path: './dist/Genti_PromptLab/browser'
+          path: './dist/*/browser'
 
       - name: Desplegar en GitHub Pages
         id: deployment
