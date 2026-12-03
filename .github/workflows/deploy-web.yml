@@ -27,13 +27,14 @@ jobs:
         run: npm ci
 
       - name: Compilar Angular para producción
+        # npm run build disparará automáticamente el script prebuild (copia de sql-wasm) 
+        # y aplicará la sub-ruta correcta para GitHub Pages
         run: npm run build -- --configuration=production --base-href="/Genti_PromptLab/"
 
       - name: Subir artefacto para GitHub Pages
         uses: actions/upload-pages-artifact@v3
         with:
-          # Nota: Si el nombre de tu proyecto en angular.json es diferente, ajusta esta ruta (ej. 'dist/gemini-prompt-lab/browser')
-          path: './dist/*/browser'
+          path: './dist/gemini-prompt-lab/browser'
 
       - name: Desplegar en GitHub Pages
         id: deployment
